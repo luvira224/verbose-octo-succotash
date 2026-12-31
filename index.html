@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TikTok account directory</title>
+<meta name="claude:search" content="A directory for sorting TikTok accounts. Add handles or profile links, group them into folders, then search, sort and export the list. A simple creator list organizer with a clean, compact layout.">
+<style>
+:root{box-sizing:border-box;--bg:#f3f6f8;--card:#fff;--ink:#14202b;--mute:#5a6a78;--line:#d5dee5;--acc:#0b6e75;--on:#fff;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101a22;--card:#172530;--ink:#e8f0f5;--mute:#98aab8;--line:#2c3f4d;--acc:#5cc8cc;--on:#08262a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#101a22;--card:#172530;--ink:#e8f0f5;--mute:#98aab8;--line:#2c3f4d;--acc:#5cc8cc;--on:#08262a;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:40rem;margin:auto;padding:1.25rem 1rem}
+h1{font-size:1.6rem;margin:0 0 1rem}h2{font-size:1rem;margin:1.25rem 0 .25rem}
+input,select,textarea,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.55rem .7rem;width:100%}
+textarea{min-height:5rem}
+button{width:auto;cursor:pointer}.go{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:600}
+.row{display:flex;gap:.5rem;margin:.5rem 0;flex-wrap:wrap}.row>input,.row>select{flex:1;min-width:8rem;width:auto}
+li{display:flex;gap:.75rem;align-items:center;padding:.6rem 0;border-bottom:1px solid var(--line)}
+ul{list-style:none;padding:0;margin:0}li div{flex:1;min-width:0;overflow-wrap:anywhere}
+a{color:var(--acc);font-weight:600}small{color:var(--mute);display:block}
+</style></head><body><main>
+<h1>TikTok account directory</h1>
+<textarea id="h" aria-label="Handles or links" placeholder="Paste @handles or profile links, one per line"></textarea>
+<div class="row"><input id="f" list="fl" placeholder="Folder (e.g. Cooking)" aria-label="Folder"><datalist id="fl"></datalist><input id="n" placeholder="Note (optional)" aria-label="Note"><button class="go" id="add">Add accounts</button></div>
+<p id="msg" role="status"></p>
+<div class="row"><input id="q" type="search" placeholder="Search" aria-label="Search"><select id="fil" aria-label="Show folder"></select><select id="s" aria-label="Sort"><option value="a">A to Z</option><option value="z">Z to A</option><option value="new">Newest first</option></select></div>
+<div id="out"></div>
+<div class="row" style="margin-top:1.5rem"><button id="ex">Show backup text</button><button id="im">Restore from backup</button></div>
+<textarea id="b" aria-label="Backup text" placeholder="Backup text: copy it from here, or paste it here to restore"></textarea>
+</main><script>
+const $=id=>document.getElementById(id),K='tt-dir';
+let L=[];try{L=JSON.parse(localStorage.getItem(K))||[]}catch(e){}
+const say=t=>$('msg').textContent=t;
+function save(){try{localStorage.setItem(K,JSON.stringify(L))}catch(e){say('Couldn’t save in this browser. Copy the backup text to keep your list.')}}
+function el(t,x){const e=document.createElement(t);if(x)e.textContent=x;return e}
+function draw(){
+const folders=[...new Set(L.map(a=>a.f))].sort(),cur=$('fil').value;
+$('fl').replaceChildren(...folders.map(f=>new Option(f,f)));
+$('fil').replaceChildren(new Option('All folders',''),...folders.map(f=>new Option(f,f)));
+$('fil').value=folders.includes(cur)?cur:'';
+const q=$('q').value.toLowerCase(),s=$('s').value,F=$('fil').value;
+const v=L.filter(a=>(!F||a.f===F)&&(a.h+' '+a.f+' '+a.n).toLowerCase().includes(q))
+.sort((a,b)=>s==='new'?b.t-a.t:(s==='z'?-1:1)*a.h.localeCompare(b.h));
+$('out').replaceChildren();
+if(!v.length)$('out').append(el('p',L.length?'No accounts match. Change the search or folder.':'Paste your first handles above to start the directory.'));
+folders.forEach(f=>{const g=v.filter(a=>a.f===f);if(!g.length)return;
+const u=el('ul');g.forEach(a=>{const li=el('li'),d=el('div'),l=el('a','@'+a.h),x=el('button','Remove');
+l.href='https://www.tiktok.com/@'+a.h;l.target='_blank';l.rel='noopener';d.append(l);if(a.n)d.append(el('small',a.n));
+x.onclick=()=>{if(x.textContent==='Remove'){x.textContent='Tap to confirm';return}L=L.filter(y=>y!==a);save();draw()};
+li.append(d,x);u.append(li)});
+$('out').append(el('h2',f+' ('+g.length+')'),u)})}
+$('add').onclick=()=>{let n=0,bad=0;const f=$('f').value.trim()||'Unsorted';
+$('h').value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean).forEach(x=>{
+const m=x.match(/tiktok\.com\/@([\w.]+)/i)||x.match(/^@?([\w.]+)$/);if(!m){bad++;return}
+const h=m[1].toLowerCase(),o=L.find(a=>a.h===h);
+if(o){o.f=f;if($('n').value)o.n=$('n').value}else L.push({h,f,n:$('n').value,t:Date.now()});n++});
+say(n+' saved to '+f+(bad?'. '+bad+' not recognized: use @handles or full profile links.':''));
+if(n){$('h').value='';$('n').value=''}save();draw()};
+['q','fil','s'].forEach(i=>$(i).oninput=draw);
+$('ex').onclick=()=>{$('b').value=JSON.stringify(L);$('b').select()};
+$('im').onclick=()=>{try{const d=JSON.parse($('b').value);if(!Array.isArray(d))throw 0;
+d.forEach(a=>{if(/^[\w.]+$/.test(a.h)&&!L.some(y=>y.h===a.h))L.push({h:a.h,f:String(a.f||'Unsorted'),n:String(a.n||''),t:+a.t||0})});save();draw();say('Backup restored.')}catch(e){say('That isn’t backup text. Paste the whole thing and try again.')}};
+draw();
+</script></body></html>
